@@ -2,7 +2,7 @@
 
 A modern, full-stack car rental web application built with **Next.js (App Router)**, **JavaScript**, **Tailwind CSS**, and **MongoDB (Mongoose)**.
 
----
+---    
 
 ## 🚀 Features
 

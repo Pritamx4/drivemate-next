@@ -21,12 +21,21 @@ const REVIEWS = [
   { name: 'Rohan Kapoor', rating: 4, date: 'Dec 2023', text: 'Great selection of premium self-drive cars. Competitive pricing and very responsive support on WhatsApp!' },
 ];
 
+const getTodayDate = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 export default function CarDetailClient({ params }) {
   const resolvedParams = use(params);
   const router = useRouter();
   const { cars, loading } = useCars();
   const [pickup, setPickup] = useState('');
   const [returnDate, setReturnDate] = useState('');
+  const todayDate = getTodayDate();
 
   const car = cars.find(c => String(c.id) === resolvedParams.id || String(c._id) === resolvedParams.id);
 
@@ -47,7 +56,24 @@ export default function CarDetailClient({ params }) {
     );
   }
 
+  const handlePickupChange = (value) => {
+    setPickup(value);
+    setReturnDate(prev => prev && prev >= value ? prev : value);
+  };
+
   const handleBookNow = () => {
+    if (!pickup || !returnDate) {
+      alert('Please select pickup and return dates');
+      return;
+    }
+    if (pickup < todayDate) {
+      alert('Pickup date cannot be in the past');
+      return;
+    }
+    if (returnDate < pickup) {
+      alert('Return date cannot be earlier than the pickup date');
+      return;
+    }
     if (pickup) localStorage.setItem('drivemate_pickup_date', pickup);
     if (returnDate) localStorage.setItem('drivemate_return_date', returnDate);
     router.push(`/booking/${car.id}`);
@@ -76,11 +102,7 @@ export default function CarDetailClient({ params }) {
           <div className="detail-left">
             <div className="card detail-car-showcase">
               <span className="badge detail-cat-badge">{car.category}</span>
-              <img
-                src={car.image}
-                alt={car.name}
-                className="detail-car-real-img"
-              />
+              <img src={car.image} alt={car.name} className="detail-car-real-img" />
             </div>
 
             <div className="card detail-desc-card">
@@ -139,9 +161,7 @@ export default function CarDetailClient({ params }) {
                   </div>
                 </div>
                 <div className="dp-price-wrap">
-                  <div className="dp-price">
-                    {formatINR(car.pricePerDay)}
-                  </div>
+                  <div className="dp-price">{formatINR(car.pricePerDay)}</div>
                   <span className="dp-per-day">per day</span>
                 </div>
               </div>
@@ -151,19 +171,11 @@ export default function CarDetailClient({ params }) {
                 <div className="date-pickers-grid">
                   <div className="date-field">
                     <label>Pickup Date</label>
-                    <input
-                      type="date"
-                      value={pickup}
-                      onChange={e => setPickup(e.target.value)}
-                    />
+                    <input type="date" value={pickup} min={todayDate} onChange={e => handlePickupChange(e.target.value)} required />
                   </div>
                   <div className="date-field">
                     <label>Return Date</label>
-                    <input
-                      type="date"
-                      value={returnDate}
-                      onChange={e => setReturnDate(e.target.value)}
-                    />
+                    <input type="date" value={returnDate} min={pickup || todayDate} onChange={e => setReturnDate(e.target.value)} required />
                   </div>
                 </div>
               </div>

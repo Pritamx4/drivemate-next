@@ -6,6 +6,14 @@ import Link from 'next/link';
 import { Shield, CheckCircle, Car, ArrowRight } from 'lucide-react';
 import { useCars, formatINR } from '@/context/CarContext';
 
+const getTodayDate = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 export default function BookingClient({ params }) {
   const resolvedParams = use(params);
   const router = useRouter();
@@ -23,17 +31,16 @@ export default function BookingClient({ params }) {
   });
 
   const [loading, setLoading] = useState(false);
+  const todayDate = getTodayDate();
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const storedPickup = localStorage.getItem('drivemate_pickup_date');
       const storedReturn = localStorage.getItem('drivemate_return_date');
+      const pickupDate = storedPickup && storedPickup >= getTodayDate() ? storedPickup : '';
+      const returnDate = storedReturn && storedReturn >= pickupDate && storedReturn >= getTodayDate() ? storedReturn : '';
       if (storedPickup || storedReturn) {
-        setForm(prev => ({
-          ...prev,
-          pickupDate: storedPickup || '',
-          returnDate: storedReturn || ''
-        }));
+        setForm(prev => ({ ...prev, pickupDate, returnDate }));
       }
     }
   }, []);
@@ -48,10 +55,37 @@ export default function BookingClient({ params }) {
 
   const total = (car.pricePerDay || 2000) * days;
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    if (name === 'phone') {
+      setForm(prev => ({ ...prev, phone: value.replace(/\D/g, '').slice(0, 10) }));
+      return;
+    }
+
+    if (name === 'pickupDate') {
+      setForm(prev => ({
+        ...prev,
+        pickupDate: value,
+        returnDate: prev.returnDate && prev.returnDate >= value ? prev.returnDate : value,
+      }));
+      return;
+    }
+
+    setForm(prev => ({ ...prev, [name]: value }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!/^\d{10}$/.test(form.phone)) {
+      alert('Please enter a 10-digit mobile number.');
+      return;
+    }
+    if (!form.pickupDate || form.pickupDate < todayDate || !form.returnDate || form.returnDate < form.pickupDate) {
+      alert('Please select a valid return date on or after the pickup date.');
+      return;
+    }
+
     setLoading(true);
 
     const bookingData = {
@@ -140,6 +174,10 @@ export default function BookingClient({ params }) {
                     placeholder="10-digit mobile"
                     value={form.phone}
                     onChange={handleChange}
+                    inputMode="numeric"
+                    maxLength={10}
+                    pattern="[0-9]{10}"
+                    title="Enter exactly 10 digits"
                     required
                   />
                 </div>
@@ -186,6 +224,7 @@ export default function BookingClient({ params }) {
                     type="date"
                     name="pickupDate"
                     value={form.pickupDate}
+                    min={todayDate}
                     onChange={handleChange}
                     required
                   />
@@ -196,6 +235,7 @@ export default function BookingClient({ params }) {
                     type="date"
                     name="returnDate"
                     value={form.returnDate}
+                    min={form.pickupDate || todayDate}
                     onChange={handleChange}
                     required
                   />

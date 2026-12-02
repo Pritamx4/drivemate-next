@@ -6,12 +6,21 @@ import Link from 'next/link';
 import { Search, MapPin, Calendar, Shield, Zap, Headphones, Star, ArrowRight, Car, Phone } from 'lucide-react';
 import { useCars, formatINR } from '@/context/CarContext';
 
+const getTodayDate = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 export default function HomePage() {
   const router = useRouter();
   const { cars } = useCars();
   const [pickup, setPickup] = useState('');
   const [returnDate, setReturnDate] = useState('');
   const [mounted, setMounted] = useState(false);
+  const todayDate = getTodayDate();
 
   useEffect(() => {
     setMounted(true);
@@ -25,11 +34,24 @@ export default function HomePage() {
       alert('Please select pickup and return dates');
       return;
     }
+    if (pickup < todayDate) {
+      alert('Pickup date cannot be in the past');
+      return;
+    }
+    if (returnDate < pickup) {
+      alert('Return date cannot be earlier than the pickup date');
+      return;
+    }
     if (typeof window !== 'undefined') {
       localStorage.setItem('drivemate_pickup_date', pickup);
       localStorage.setItem('drivemate_return_date', returnDate);
     }
     router.push('/cars');
+  };
+
+  const handlePickupChange = (value) => {
+    setPickup(value);
+    setReturnDate(prev => prev && prev >= value ? prev : value);
   };
 
   return (
@@ -53,7 +75,7 @@ export default function HomePage() {
                 <Calendar size={18} className="field-icon" />
                 <div className="field-info">
                   <label>Pickup Date</label>
-                  <input type="date" value={pickup} onChange={e => setPickup(e.target.value)} required />
+                  <input type="date" value={pickup} min={todayDate} onChange={e => handlePickupChange(e.target.value)} required />
                 </div>
               </div>
               <div className="search-divider"></div>
@@ -61,7 +83,7 @@ export default function HomePage() {
                 <Calendar size={18} className="field-icon" />
                 <div className="field-info">
                   <label>Return Date</label>
-                  <input type="date" value={returnDate} onChange={e => setReturnDate(e.target.value)} required />
+                  <input type="date" value={returnDate} min={pickup || todayDate} onChange={e => setReturnDate(e.target.value)} required />
                 </div>
               </div>
               <button type="submit" className="btn-primary search-btn">

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Search, SlidersHorizontal, Star, Fuel, Users, ArrowRight, Plus, Minus, X } from 'lucide-react';
+import { Search, SlidersHorizontal, Fuel, Users, ArrowRight, Plus, Minus, X } from 'lucide-react';
 import { useCars, formatINR } from '@/context/CarContext';
 
 const CATEGORIES = ['All', 'SUV', 'Hatchback', 'Sedan', 'Sports', 'Electric'];
@@ -29,7 +29,6 @@ export default function BrowsePage() {
     .sort((a, b) => {
       if (sortBy === 'Price: Low to High') return a.pricePerDay - b.pricePerDay;
       if (sortBy === 'Price: High to Low') return b.pricePerDay - a.pricePerDay;
-      if (sortBy === 'Rating') return b.rating - a.rating;
       return 0;
     });
 
@@ -151,7 +150,6 @@ export default function BrowsePage() {
               <option value="Recommended">Recommended</option>
               <option value="Price: Low to High">Price: Low to High</option>
               <option value="Price: High to Low">Price: High to Low</option>
-              <option value="Rating">Top Rated</option>
             </select>
           </div>
 
@@ -178,7 +176,6 @@ export default function BrowsePage() {
                   <div className="fc-body">
                     <div className="fc-header">
                       <h3>{car.name}</h3>
-                      <div className="fc-rating"><Star size={14} fill="#f5a623" color="#f5a623" /> {car.rating}</div>
                     </div>
                     <div className="car-specs-row">
                       <span><Users size={14} /> {car.seats} Seats</span>

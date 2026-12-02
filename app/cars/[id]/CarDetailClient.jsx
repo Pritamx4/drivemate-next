@@ -3,7 +3,7 @@
 import { useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Star, Users, Fuel, Zap, Bluetooth, MapPin, Camera, Thermometer, Wind, Calendar, ArrowRight } from 'lucide-react';
+import { Users, Fuel, Zap, Bluetooth, MapPin, Camera, Thermometer, Wind, Calendar, ArrowRight } from 'lucide-react';
 import { useCars, formatINR } from '@/context/CarContext';
 
 const EXTRA_FEATURES = [
@@ -13,12 +13,6 @@ const EXTRA_FEATURES = [
   { icon: <Thermometer size={18} />, label: 'Heated Seats' },
   { icon: <Wind size={18} />, label: 'Climate Control' },
   { icon: <Zap size={18} />, label: 'Fast Charge / USB' },
-];
-
-const REVIEWS = [
-  { name: 'Arjun Sharma', rating: 5, date: 'Feb 2024', text: 'Amazing rental experience! The car was in spotless condition and the pick-up process was super smooth. Will use Drive Mate again!' },
-  { name: 'Priya Mehta', rating: 5, date: 'Jan 2024', text: 'Booked the SUV for a weekend trip to Rajasthan. Incredible comfort, zero issues, and return was effortless.' },
-  { name: 'Rohan Kapoor', rating: 4, date: 'Dec 2023', text: 'Great selection of premium self-drive cars. Competitive pricing and very responsive support on WhatsApp!' },
 ];
 
 const getTodayDate = () => {
@@ -127,25 +121,6 @@ export default function CarDetailClient({ params }) {
               </div>
             </div>
 
-            <div className="card detail-reviews-card">
-              <h3>Customer Reviews</h3>
-              <div className="reviews-list">
-                {REVIEWS.map(r => (
-                  <div key={r.name} className="review-item">
-                    <div className="review-top">
-                      <strong>{r.name}</strong>
-                      <span className="review-date">{r.date}</span>
-                    </div>
-                    <div className="review-stars">
-                      {[...Array(r.rating)].map((_, i) => (
-                        <Star key={i} size={14} fill="#f5a623" color="#f5a623" />
-                      ))}
-                    </div>
-                    <p className="review-text">{r.text}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
 
           {/* Right Column: Pricing & Quick Booking Widget */}
@@ -154,11 +129,6 @@ export default function CarDetailClient({ params }) {
               <div className="dp-header">
                 <div>
                   <h1 className="detail-car-name">{car.name}</h1>
-                  <div className="detail-rating-row">
-                    <Star size={16} fill="#f5a623" color="#f5a623" />
-                    <strong>{car.rating}</strong>
-                    <span className="review-count">({car.reviews} reviews)</span>
-                  </div>
                 </div>
                 <div className="dp-price-wrap">
                   <div className="dp-price">{formatINR(car.pricePerDay)}</div>

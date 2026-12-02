@@ -9,8 +9,6 @@ const carSchema = new mongoose.Schema({
   seats: { type: Number, default: 5 },
   pricePerDay: { type: Number, required: true },
   image: { type: String, required: true },
-  rating: { type: Number, default: 4.8 },
-  reviews: { type: Number, default: 25 },
   isAvailable: { type: Boolean, default: true },
   tagline: { type: String },
   description: { type: String },

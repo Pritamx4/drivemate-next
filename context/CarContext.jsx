@@ -64,8 +64,6 @@ export function CarProvider({ children }) {
           description: c.description || c.desc || c.tagline || '',
           minAge: c.minAge || 21,
           mileageLimit: c.mileageLimit || 'Unlimited KMs',
-          reviews: c.reviews || 25,
-          rating: c.rating || 4.8,
           image: c.image || '/cars/scorpio_n.png'
         })));
       }

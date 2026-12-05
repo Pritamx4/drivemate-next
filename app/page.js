@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Search, MapPin, Calendar, Shield, Zap, Headphones, Star, ArrowRight, Car, Phone } from 'lucide-react';
+import { Search, MapPin, Calendar, Shield, Zap, Headphones, ArrowRight, Car, Phone } from 'lucide-react';
 import { useCars, formatINR } from '@/context/CarContext';
 
 const getTodayDate = () => {
@@ -91,14 +91,6 @@ export default function HomePage() {
               </button>
             </form>
 
-            <div className="hero-stats">
-              {[['500+', 'Cars for Rent'], ['50K+', 'Happy Renters'], ['100+', 'Cities'], ['4.9★', 'Rating']].map(([v, l]) => (
-                <div key={l} className="stat">
-                  <span className="stat-val">{v}</span>
-                  <span className="stat-label">{l}</span>
-                </div>
-              ))}
-            </div>
           </div>
 
           <div className="hero-car-image animate-fade">
@@ -145,7 +137,7 @@ export default function HomePage() {
       <section className="features-section">
         <div className="container">
           <h2 className="section-title">Why Choose <span className="gradient-text">Drive Mate</span>?</h2>
-          <p className="section-sub">Trusted by thousands of renters across India</p>
+          <p className="section-sub">Everything you need for a smooth rental experience</p>
           <div className="features-grid">
             {[
               { icon: <Zap size={28} />, title: 'Instant Booking', desc: 'Book your rental car in under 60 seconds with real-time availability.' },
@@ -187,7 +179,6 @@ export default function HomePage() {
                   <div className="fc-body">
                     <div className="fc-header">
                       <h3>{car.name}</h3>
-                      <div className="fc-rating"><Star size={14} fill="#f5a623" color="#f5a623" /> {car.rating}</div>
                     </div>
                     <p className="fc-tagline">Min. age {car.minAge} · {car.mileageLimit}</p>
                     <div className="fc-price">{formatINR(car.pricePerDay)}<span>/day</span></div>
@@ -211,7 +202,7 @@ export default function HomePage() {
         <div className="container cta-inner">
           <div>
             <h2>Start your journey today</h2>
-            <p>Join 50,000+ happy renters across India. Flexible pickup, free cancellation, no hidden fees.</p>
+            <p>Flexible pickup, free cancellation, and no hidden fees.</p>
           </div>
           <Link href="/cars" className="btn-primary cta-btn">
             Browse Rental Cars <ArrowRight size={18} />

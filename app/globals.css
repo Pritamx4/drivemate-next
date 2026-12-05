@@ -352,25 +352,6 @@ input, select, textarea { font-family: inherit; }
 .search-btn {
   white-space: nowrap;
 }
-.hero-stats {
-  display: flex;
-  gap: 32px;
-}
-.stat {
-  display: flex;
-  flex-direction: column;
-}
-.stat-val {
-  font-size: 26px;
-  font-weight: 800;
-  color: #fff;
-  font-family: var(--font-tech);
-}
-.stat-label {
-  font-size: 12px;
-  color: #888;
-}
-
 /* Hero Thar Rotating Visual */
 .hero-car-image {
   display: flex;
@@ -601,14 +582,6 @@ input, select, textarea { font-family: inherit; }
 .fc-header h3 {
   font-size: 19px;
   font-weight: 700;
-}
-.fc-rating {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #f5a623;
 }
 .fc-tagline {
   font-size: 13px;
@@ -892,11 +865,11 @@ input, select, textarea { font-family: inherit; }
   object-fit: contain;
   filter: drop-shadow(0 20px 30px rgba(0,0,0,0.8));
 }
-.detail-desc-card, .detail-features-card, .detail-reviews-card {
+.detail-desc-card, .detail-features-card {
   padding: 26px;
   border-radius: 16px;
 }
-.detail-desc-card h3, .detail-features-card h3, .detail-reviews-card h3 {
+.detail-desc-card h3, .detail-features-card h3 {
   font-size: 19px;
   font-weight: 700;
   margin-bottom: 14px;
@@ -928,35 +901,6 @@ input, select, textarea { font-family: inherit; }
 .feat-icon {
   color: var(--primary);
 }
-.reviews-list {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-.review-item {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  padding-bottom: 16px;
-}
-.review-top {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 6px;
-  font-size: 14px;
-}
-.review-date {
-  color: #888;
-  font-size: 12px;
-}
-.review-stars {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-.review-text {
-  font-size: 14px;
-  color: var(--text-muted);
-  line-height: 1.6;
-}
 .detail-right {
   position: sticky;
   top: 90px;
@@ -976,16 +920,6 @@ input, select, textarea { font-family: inherit; }
   font-size: 24px;
   font-weight: 800;
   margin-bottom: 6px;
-}
-.detail-rating-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #f5a623;
-  font-size: 14px;
-}
-.review-count {
-  color: #888;
 }
 .dp-price-wrap {
   text-align: right;
@@ -1321,9 +1255,6 @@ input, select, textarea { font-family: inherit; }
     margin-left: auto;
     margin-right: auto;
   }
-  .hero-stats {
-    justify-content: center;
-  }
   .hero-car-image {
     width: 420px;
     height: 420px;
@@ -1446,14 +1377,6 @@ input, select, textarea { font-family: inherit; }
   .search-btn {
     width: 100%;
     padding: 14px !important;
-  }
-  .hero-stats {
-    flex-wrap: wrap;
-    gap: 16px;
-    justify-content: space-around;
-  }
-  .stat {
-    min-width: 110px;
   }
   .how-steps { grid-template-columns: 1fr; }
   .features-grid { grid-template-columns: 1fr; }

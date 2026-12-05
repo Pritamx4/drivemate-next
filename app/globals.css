@@ -66,3 +66,12 @@ html.light .theme-toggle { color: #172033; background: rgba(23,32,51,.06); borde
 .date-pickers-grid select { width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.05); color: #fff; color-scheme: inherit; }
 html.light .date-pickers-grid select { background: #fff; color: #172033; border-color: rgba(23,32,51,.2); }
 html.light .date-pickers-grid select option { background: #fff; color: #172033; }
+.fc-rating { display: flex; align-items: center; gap: 4px; color: #f5a623; font-size: 14px; font-weight: 600; }
+.detail-rating-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: #f5a623; font-size: 14px; }
+.review-count, .review-date { color: var(--text-secondary); font-size: 12px; }
+.detail-reviews-card { margin-top: 20px; }
+.reviews-list { display: flex; flex-direction: column; gap: 16px; }
+.review-item + .review-item { padding-top: 16px; border-top: 1px solid var(--line-color); }
+.review-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 14px; }
+.review-stars { display: flex; gap: 4px; margin-bottom: 8px; }
+.review-text { margin: 0; color: var(--text-secondary); font-size: 14px; line-height: 1.6; }

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Search, SlidersHorizontal, Fuel, Users, ArrowRight, Plus, Minus } from 'lucide-react';
+import { Search, SlidersHorizontal, Fuel, Users, Star, ArrowRight, Plus, Minus } from 'lucide-react';
 import { useCars, formatINR } from '@/context/CarContext';
 
 const CATEGORIES = ['All', 'SUV', 'Hatchback', 'Sedan', 'Sports', 'Electric'];
@@ -41,6 +41,7 @@ export default function BrowsePage() {
   }).sort((a, b) => {
     if (sortBy === 'Price: Low to High') return a.pricePerDay - b.pricePerDay;
     if (sortBy === 'Price: High to Low') return b.pricePerDay - a.pricePerDay;
+    if (sortBy === 'Rating') return b.rating - a.rating;
     return 0;
   });
 
@@ -63,9 +64,9 @@ export default function BrowsePage() {
           </div>
         </aside>
         <div className="cars-content-area">
-          <div className="cars-topbar"><div className="search-input-wrap"><Search size={18} className="search-icon-inside" /><input type="search" placeholder="Search by car name..." value={search} onChange={event => setSearch(event.target.value)} className="search-input" /></div><select value={sortBy} onChange={event => setSortBy(event.target.value)} className="sort-select"><option>Recommended</option><option>Price: Low to High</option><option>Price: High to Low</option></select></div>
+          <div className="cars-topbar"><div className="search-input-wrap"><Search size={18} className="search-icon-inside" /><input type="search" placeholder="Search by car name..." value={search} onChange={event => setSearch(event.target.value)} className="search-input" /></div><select value={sortBy} onChange={event => setSortBy(event.target.value)} className="sort-select"><option>Recommended</option><option>Price: Low to High</option><option>Price: High to Low</option><option value="Rating">Top Rated</option></select></div>
           {(trip.pickupDate || trip.returnDate || trip.location) && <div className="search-summary">{trip.location && <span>Pickup location: <strong>{LOCATIONS.includes(trip.location) ? trip.location : trip.location}</strong></span>}{trip.pickupDate && <span>Pickup: <strong>{trip.pickupDate}</strong></span>}{trip.returnDate && <span>Return: <strong>{trip.returnDate}</strong></span>}</div>}
-          {loading ? <div className="loading-box">Loading rental cars...</div> : filtered.length === 0 ? <div className="card empty-box"><h3>No cars found matching your criteria</h3><p>Try adjusting your search filters or resetting them</p></div> : <div className="cars-grid">{filtered.map(car => <article key={car.id || car._id || car.name} className="featured-car-card card"><div className="fc-image"><img src={car.image} alt={car.name} className="fc-car-img" /><span className="fc-category badge">{car.category}</span><div className="fc-available-dot" style={{ background: car.available ? '#25D366' : '#ff4444', boxShadow: car.available ? '0 0 10px #25D366' : '0 0 10px #ff4444' }} title={car.available ? 'Available' : 'Unavailable'} /></div><div className="fc-body"><div className="fc-header"><h3>{car.name}</h3></div><div className="car-specs-row"><span><Users size={14} /> {car.seats} Seats</span><span><Fuel size={14} /> {car.fuel}</span><span>⚙️ {car.transmission}</span></div><div className="fc-price">{formatINR(car.pricePerDay)}<span>/day</span></div><Link href={`/cars/${car.id || car._id}${queryString ? `?${queryString}` : ''}`} className="btn-primary fc-btn" style={{ opacity: car.available ? 1 : 0.6 }}>{car.available ? 'Rent Now' : 'View Details'} <ArrowRight size={15} /></Link></div></article>)}</div>}
+          {loading ? <div className="loading-box">Loading rental cars...</div> : filtered.length === 0 ? <div className="card empty-box"><h3>No cars found matching your criteria</h3><p>Try adjusting your search filters or resetting them</p></div> : <div className="cars-grid">{filtered.map(car => <article key={car.id || car._id || car.name} className="featured-car-card card"><div className="fc-image"><img src={car.image} alt={car.name} className="fc-car-img" /><span className="fc-category badge">{car.category}</span><div className="fc-available-dot" style={{ background: car.available ? '#25D366' : '#ff4444', boxShadow: car.available ? '0 0 10px #25D366' : '0 0 10px #ff4444' }} title={car.available ? 'Available' : 'Unavailable'} /></div><div className="fc-body"><div className="fc-header"><h3>{car.name}</h3><div className="fc-rating"><Star size={14} fill="#f5a623" color="#f5a623" /> {car.rating}</div></div><div className="car-specs-row"><span><Users size={14} /> {car.seats} Seats</span><span><Fuel size={14} /> {car.fuel}</span><span>⚙️ {car.transmission}</span></div><div className="fc-price">{formatINR(car.pricePerDay)}<span>/day</span></div><Link href={`/cars/${car.id || car._id}${queryString ? `?${queryString}` : ''}`} className="btn-primary fc-btn" style={{ opacity: car.available ? 1 : 0.6 }}>{car.available ? 'Rent Now' : 'View Details'} <ArrowRight size={15} /></Link></div></article>)}</div>}
         </div>
       </div>
     </main>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Users, Fuel, Zap, Bluetooth, MapPin, Camera, Thermometer, Wind, ArrowRight } from 'lucide-react';
+import { Star, Users, Fuel, Zap, Bluetooth, MapPin, Camera, Thermometer, Wind, ArrowRight } from 'lucide-react';
 import { useCars, formatINR } from '@/context/CarContext';
 
 const getTodayDate = () => {
@@ -18,6 +18,12 @@ const EXTRA_FEATURES = [
   { icon: <Thermometer size={18} />, label: 'Heated Seats' },
   { icon: <Wind size={18} />, label: 'Climate Control' },
   { icon: <Zap size={18} />, label: 'Fast Charge / USB' },
+];
+
+const REVIEWS = [
+  { name: 'Arjun Sharma', rating: 5, date: 'Feb 2024', text: 'Amazing rental experience! The car was in spotless condition and the pick-up process was super smooth. Will use Drive Mate again!' },
+  { name: 'Priya Mehta', rating: 5, date: 'Jan 2024', text: 'Booked the SUV for a weekend trip to Rajasthan. Incredible comfort, zero issues, and return was effortless.' },
+  { name: 'Rohan Kapoor', rating: 4, date: 'Dec 2023', text: 'Great selection of premium self-drive cars. Competitive pricing and very responsive support on WhatsApp!' },
 ];
 
 export default function CarDetailClient({ params }) {
@@ -70,9 +76,10 @@ export default function CarDetailClient({ params }) {
           <div className="card detail-car-showcase"><span className="badge detail-cat-badge">{car.category}</span><img src={car.image} alt={car.name} className="detail-car-real-img" /></div>
           <div className="card detail-desc-card"><h3>About This Rental</h3><p>{car.description || car.desc}</p><div className="rental-meta"><span>📅 Min. age: {car.minAge}+</span><span>🛣️ {car.mileageLimit}</span><span>🔄 Free cancellation 24h prior</span></div></div>
           <div className="card detail-features-card"><h3>Included Features</h3><div className="features-list">{EXTRA_FEATURES.map(feature => <div key={feature.label} className="feature-item"><span className="feat-icon">{feature.icon}</span><span>{feature.label}</span></div>)}</div></div>
+          <div className="card detail-reviews-card"><h3>Customer Reviews</h3><div className="reviews-list">{REVIEWS.map(review => <div key={review.name} className="review-item"><div className="review-top"><strong>{review.name}</strong><span className="review-date">{review.date}</span></div><div className="review-stars">{Array.from({ length: review.rating }, (_, index) => <Star key={index} size={14} fill="#f5a623" color="#f5a623" />)}</div><p className="review-text">{review.text}</p></div>)}</div></div>
         </div>
         <div className="detail-right"><div className="card detail-pricing-card">
-          <div className="dp-header"><h1 className="detail-car-name">{car.name}</h1><div className="dp-price-wrap"><div className="dp-price">{formatINR(car.pricePerDay)}</div><span className="dp-per-day">per day</span></div></div>
+          <div className="dp-header"><div><h1 className="detail-car-name">{car.name}</h1><div className="detail-rating-row"><Star size={16} fill="#f5a623" color="#f5a623" /><strong>{car.rating}</strong><span className="review-count">({car.reviews} reviews)</span></div></div><div className="dp-price-wrap"><div className="dp-price">{formatINR(car.pricePerDay)}</div><span className="dp-per-day">per day</span></div></div>
           <div className="dp-dates-box"><h4>Rental Details</h4><div className="date-pickers-grid"><div className="date-field"><label htmlFor="detail-pickup">Pickup Date</label><input id="detail-pickup" type="date" value={pickup} min={todayDate} onChange={event => handlePickupChange(event.target.value)} required /></div><div className="date-field"><label htmlFor="detail-return">Return Date</label><input id="detail-return" type="date" value={returnDate} min={pickup || todayDate} onChange={event => setReturnDate(event.target.value)} required /></div><div className="date-field"><label htmlFor="detail-location">Pickup Location</label><select id="detail-location" value={location} onChange={event => setLocation(event.target.value)}><option value="">Select location</option>{['Delhi NCR', 'Chandigarh', 'Mumbai', 'Bengaluru', 'Gurgaon'].map(city => <option key={city}>{city}</option>)}</select></div></div></div>
           <div className="cost-summary-list"><div className="cost-row"><span>Duration</span><span>{days} {days === 1 ? 'day' : 'days'}</span></div><div className="cost-row"><span>Base Rate</span><span>{formatINR(car.pricePerDay)} × {days}</span></div><div className="cost-row"><span>Insurance & Roadside Aid</span><span style={{ color: '#25D366' }}>Included Free</span></div><div className="cost-row total-row"><span>Total Payable</span><span className="total-amount">{formatINR(car.pricePerDay * days)}</span></div></div>
           <button onClick={handleBookNow} disabled={car.available === false} className="btn-primary w-full book-btn" style={{ opacity: car.available === false ? 0.5 : 1 }}>Proceed to Booking <ArrowRight size={18} /></button><p className="instant-notice">⚡ Instant WhatsApp confirmation · No prepayment required</p>

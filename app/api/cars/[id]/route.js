@@ -26,11 +26,6 @@ export async function PUT(req, { params }) {
 
     await connectDB();
     const { id } = await params;
-    const car = await Car.findById(id);
-    if (!car) {
-      return NextResponse.json({ message: 'Car not found' }, { status: 404 });
-    }
-
     const updates = await req.json();
 
     if (Object.prototype.hasOwnProperty.call(updates, 'available') && !Object.prototype.hasOwnProperty.call(updates, 'isAvailable')) {
@@ -41,8 +36,22 @@ export async function PUT(req, { params }) {
     }
     delete updates.available;
 
-    Object.assign(car, updates);
-    const updatedCar = await car.save();
+    if (Object.prototype.hasOwnProperty.call(updates, 'pricePerDay')) {
+      const pricePerDay = Number(updates.pricePerDay);
+      if (!Number.isFinite(pricePerDay) || pricePerDay <= 0) {
+        return NextResponse.json({ message: 'Price must be a number greater than zero' }, { status: 400 });
+      }
+      updates.pricePerDay = pricePerDay;
+    }
+
+    const updatedCar = await Car.findByIdAndUpdate(
+      id,
+      { $set: updates },
+      { new: true, runValidators: true }
+    );
+    if (!updatedCar) {
+      return NextResponse.json({ message: 'Car not found' }, { status: 404 });
+    }
     return NextResponse.json(updatedCar);
   } catch (error) {
     return NextResponse.json({ message: error.message }, { status: 400 });

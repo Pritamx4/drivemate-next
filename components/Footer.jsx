@@ -7,7 +7,7 @@ import { Car, Plus, Minus, MapPin, Phone, Mail } from 'lucide-react';
 export default function Footer() {
   const [currentYear, setCurrentYear] = useState(2026);
   const [openSection, setOpenSection] = useState(null);
-  const [whatsapp, setWhatsapp] = useState('7082628413');
+  const [whatsapp, setWhatsapp] = useState('919876543210');
 
   useEffect(() => {
     setCurrentYear(new Date().getFullYear());
@@ -114,7 +114,7 @@ export default function Footer() {
             </h4>
             <div className="footer-section-content">
               <p><MapPin size={16} /> MG Road, Sector 29, Gurgaon, Haryana 122002</p>
-              <p><Phone size={16} /> +91 9999999999</p>
+              <p><Phone size={16} /> +91 98765 43210</p>
               <p><Mail size={16} /> support@drivemate.in</p>
             </div>
           </div>

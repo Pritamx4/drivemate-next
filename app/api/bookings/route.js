@@ -28,7 +28,7 @@ export async function POST(req) {
     return NextResponse.json({
       message: 'Booking saved',
       booking: createdBooking,
-      ownerWhatsApp: process.env.OWNER_WHATSAPP || '7082628413'
+      ownerWhatsApp: process.env.OWNER_WHATSAPP || '919876543210'
     }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ message: error.message }, { status: 400 });

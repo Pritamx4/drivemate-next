@@ -27,6 +27,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { useCars, formatINR } from '@/context/CarContext';
+import { buildWhatsAppWebUrl } from '@/lib/whatsapp';
 
 const CATEGORIES = ['SUV', 'Sedan', 'Hatchback', 'Sports', 'Electric', 'Luxury'];
 const emptySubscribe = () => () => {};
@@ -499,12 +500,15 @@ export default function AdminDashboardPage() {
                         </select>
                         <button
                           type="button"
-                          onClick={() =>
-                            window.open(
-                              `https://wa.me/${b.phone}?text=Hello ${b.fullName}, regarding your DriveMate rental for ${b.carName}...`,
-                              '_blank'
-                            )
-                          }
+                          onClick={() => {
+                            const message = `Hello ${b.fullName}, regarding your DriveMate rental for ${b.carName}...`;
+                            const url = buildWhatsAppWebUrl(b.phone, message);
+                            if (!url) {
+                              alert('Customer phone number is missing or invalid.');
+                              return;
+                            }
+                            window.open(url, '_blank', 'noopener,noreferrer');
+                          }}
                           className="btn-primary"
                           style={{ fontSize: '12px', padding: '8px 14px' }}
                         >

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ShieldCheck, MessageCircle } from 'lucide-react';
 import { useCars, formatINR } from '@/context/CarContext';
+import { formatWhatsAppNumber } from '@/lib/whatsapp';
 
 const getTodayDate = () => {
   const today = new Date();
@@ -61,7 +62,13 @@ export default function BookingClient({ params }) {
     const { name, value } = e.target;
 
     if (name === 'phone') {
-      setForm(prev => ({ ...prev, phone: value.replace(/\D/g, '').slice(0, 10) }));
+      let digits = value.replace(/\D/g, '');
+      if (digits.length === 12 && digits.startsWith('91')) {
+        digits = digits.slice(2);
+      } else if (digits.length === 11 && digits.startsWith('0')) {
+        digits = digits.slice(1);
+      }
+      setForm(prev => ({ ...prev, phone: digits.slice(0, 10) }));
       return;
     }
 
@@ -126,11 +133,11 @@ export default function BookingClient({ params }) {
           `_Booking ID: ${data.booking?._id || 'N/A'}_`,
         ].join('\n');
 
-        const waNumber = data.ownerWhatsApp || '919876543210';
+        const waNumber = formatWhatsAppNumber(data.ownerWhatsApp) || '919876543210';
         const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`;
         
         refreshCars();
-        window.open(waUrl, '_blank');
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
         router.push('/confirmation');
       } else {
         alert('Booking failed: ' + (data.message || 'Server error'));
@@ -178,9 +185,8 @@ export default function BookingClient({ params }) {
                     value={form.phone}
                     onChange={handleChange}
                     inputMode="numeric"
-                    maxLength={10}
                     pattern="[0-9]{10}"
-                    title="Enter exactly 10 digits"
+                    title="Enter a 10-digit mobile number"
                     required
                   />
                 </div>

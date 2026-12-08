@@ -32,7 +32,7 @@ if (typeof window !== 'undefined') {
 }
 
 
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
 const CarContext = createContext(null);
 
@@ -48,34 +48,54 @@ export function CarProvider({ children }) {
   const [cars, setCars] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchCars = async () => {
+  const mapCars = (data) =>
+    data.map(c => ({
+      ...c,
+      id: c._id,
+      available: c.isAvailable !== false,
+      fuel: c.fuel || c.fuelType || 'Petrol',
+      fuelType: c.fuelType || c.fuel || 'Petrol',
+      desc: c.description || c.desc || c.tagline || '',
+      description: c.description || c.desc || c.tagline || '',
+      minAge: c.minAge || 21,
+      mileageLimit: c.mileageLimit || 'Unlimited KMs',
+      image: c.image || '/cars/scorpio_n.png',
+      bookingCount: Number(c.bookingCount) || 0,
+    }));
+
+  const fetchCars = useCallback(async () => {
     try {
       const res = await fetch('/api/cars');
       const data = await res.json();
-      
+
       if (Array.isArray(data)) {
-        setCars(data.map(c => ({ 
-          ...c, 
-          id: c._id, 
-          available: c.isAvailable !== false,
-          fuel: c.fuel || c.fuelType || 'Petrol',
-          fuelType: c.fuelType || c.fuel || 'Petrol',
-          desc: c.description || c.desc || c.tagline || '',
-          description: c.description || c.desc || c.tagline || '',
-          minAge: c.minAge || 21,
-          mileageLimit: c.mileageLimit || 'Unlimited KMs',
-          image: c.image || '/cars/scorpio_n.png'
-        })));
+        setCars(mapCars(data));
       }
     } catch (error) {
       console.error('Failed to fetch cars:', error);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchCars();
+    let active = true;
+    fetch('/api/cars')
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && Array.isArray(data)) {
+          setCars(mapCars(data));
+        }
+      })
+      .catch((error) => {
+        console.error('Failed to fetch cars:', error);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const getAuthHeaders = () => {

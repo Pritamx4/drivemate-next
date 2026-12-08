@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Car, LogIn, Eye, EyeOff } from 'lucide-react';
+import { Car, LogIn, Eye, EyeOff, AlertTriangle, ArrowLeft } from 'lucide-react';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -27,7 +27,7 @@ export default function AdminLoginPage() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form)
+        body: JSON.stringify(form),
       });
 
       const data = await res.json();
@@ -38,7 +38,7 @@ export default function AdminLoginPage() {
       } else {
         setError(data.message || 'Invalid username or password');
       }
-    } catch (err) {
+    } catch {
       setError('Connection failed. Please check server.');
     } finally {
       setLoading(false);
@@ -46,44 +46,61 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', background: 'radial-gradient(circle at center, rgba(0, 212, 255, 0.08) 0%, #000 70%)' }}>
-      <div className="card" style={{ width: '100%', maxWidth: '420px', padding: '40px 32px', borderRadius: '24px', textAlign: 'center' }}>
+    <main className="admin-login-page">
+      <div className="card admin-login-card">
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', marginBottom: '20px' }}>
-          <div className="logo-icon"><Car size={24} /></div>
-          <span style={{ fontSize: '22px', fontWeight: 800, fontFamily: 'var(--font-brand)' }}>Drive<span style={{ color: 'var(--primary)' }}>Mate</span></span>
+          <div className="logo-icon">
+            <Car size={24} />
+          </div>
+          <span className="admin-brand-wordmark">
+            Drive<span className="logo-accent">Mate</span>
+          </span>
         </div>
 
-        <h1 style={{ fontSize: '24px', fontWeight: 800, marginBottom: '8px' }}>Admin Portal</h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginBottom: '28px' }}>Sign in to manage your fleet</p>
+        <h1 style={{ fontSize: '24px', fontWeight: 800, marginBottom: '6px' }}>Admin Portal</h1>
+        <p style={{ color: 'var(--muted)', fontSize: '14px', marginBottom: '26px' }}>
+          Sign in to manage your fleet
+        </p>
 
-        <form onSubmit={handleSubmit} style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div>
-            <label style={{ fontSize: '12px', fontWeight: 700, color: '#aaa', textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>Username</label>
+        <form onSubmit={handleSubmit} className="form-fields-wrap" style={{ textAlign: 'left' }}>
+          <div className="form-field">
+            <label htmlFor="admin-username">Username</label>
             <input
+              id="admin-username"
               type="text"
               placeholder="Username"
               value={form.username}
-              onChange={e => setForm({ ...form, username: e.target.value })}
+              onChange={(e) => setForm({ ...form, username: e.target.value })}
               required
-              style={{ width: '100%', padding: '12px 16px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '8px', color: '#fff', outline: 'none' }}
             />
           </div>
 
-          <div>
-            <label style={{ fontSize: '12px', fontWeight: 700, color: '#aaa', textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>Password</label>
+          <div className="form-field">
+            <label htmlFor="admin-password">Password</label>
             <div style={{ position: 'relative' }}>
               <input
+                id="admin-password"
                 type={showPass ? 'text' : 'password'}
                 placeholder="••••••••"
                 value={form.password}
-                onChange={e => setForm({ ...form, password: e.target.value })}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
                 required
-                style={{ width: '100%', padding: '12px 42px 12px 16px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '8px', color: '#fff', outline: 'none' }}
+                style={{ paddingRight: '42px' }}
               />
               <button
                 type="button"
                 onClick={() => setShowPass(!showPass)}
-                style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'transparent', color: '#888' }}
+                aria-label={showPass ? 'Hide password' : 'Show password'}
+                style={{
+                  position: 'absolute',
+                  right: '12px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'transparent',
+                  color: 'var(--muted)',
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
               >
                 {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
@@ -91,8 +108,9 @@ export default function AdminLoginPage() {
           </div>
 
           {error && (
-            <div style={{ background: 'rgba(255, 68, 68, 0.15)', border: '1px solid rgba(255, 68, 68, 0.3)', color: '#ff6666', padding: '10px 14px', borderRadius: '8px', fontSize: '13px' }}>
-              ⚠️ {error}
+            <div className="admin-alert error" role="alert">
+              <AlertTriangle size={16} />
+              <span>{error}</span>
             </div>
           )}
 
@@ -100,16 +118,26 @@ export default function AdminLoginPage() {
             type="submit"
             disabled={loading}
             className="btn-primary"
-            style={{ width: '100%', padding: '14px', marginTop: '10px' }}
+            style={{ width: '100%', padding: '13px', marginTop: '6px' }}
           >
             {loading ? 'Authenticating...' : <><LogIn size={18} /> Sign In</>}
           </button>
         </form>
 
-        <Link href="/" style={{ display: 'inline-block', marginTop: '24px', color: '#888', fontSize: '13px' }}>
-          ← Back to Homepage
+        <Link
+          href="/"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            marginTop: '24px',
+            color: 'var(--muted)',
+            fontSize: '13px',
+          }}
+        >
+          <ArrowLeft size={14} /> Back to Homepage
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

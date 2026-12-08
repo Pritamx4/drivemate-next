@@ -1,13 +1,32 @@
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Car from '@/models/Car';
+import Booking from '@/models/Booking';
 import { verifyAdminToken } from '@/lib/auth';
 
 export async function GET() {
   try {
     await connectDB();
-    const cars = await Car.find({}).sort({ createdAt: -1 });
-    return NextResponse.json(cars);
+    const [cars, bookingCounts] = await Promise.all([
+      Car.find({}).sort({ createdAt: -1 }).lean(),
+      Booking.aggregate([
+        { $match: { status: { $ne: 'Cancelled' } } },
+        { $group: { _id: '$carId', count: { $sum: 1 } } },
+      ]),
+    ]);
+
+    const countMap = new Map(
+      bookingCounts
+        .filter((item) => item._id != null)
+        .map((item) => [String(item._id), item.count])
+    );
+
+    const carsWithCounts = cars.map((car) => ({
+      ...car,
+      bookingCount: countMap.get(String(car._id)) ?? 0,
+    }));
+
+    return NextResponse.json(carsWithCounts);
   } catch (error) {
     return NextResponse.json({ message: error.message }, { status: 500 });
   }

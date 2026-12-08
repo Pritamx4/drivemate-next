@@ -1,17 +1,42 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Car, Plus, Trash2, Eye, EyeOff, LogOut, CheckCircle, XCircle, Camera, RefreshCw, Calendar, Users, Fuel } from 'lucide-react';
+import {
+  Car,
+  Plus,
+  Trash2,
+  LogOut,
+  CheckCircle,
+  Camera,
+  RefreshCw,
+  Calendar,
+  Users,
+  Fuel,
+  BatteryCharging,
+  Settings2,
+  ClipboardList,
+  IndianRupee,
+  User,
+  Phone,
+  CreditCard,
+  MapPin,
+  X,
+  Clock,
+  MessageCircle,
+} from 'lucide-react';
 import { useCars, formatINR } from '@/context/CarContext';
 
 const CATEGORIES = ['SUV', 'Sedan', 'Hatchback', 'Sports', 'Electric', 'Luxury'];
+const emptySubscribe = () => () => {};
+const hasAdminToken = () =>
+  typeof window !== 'undefined' && Boolean(window.localStorage.getItem('dm_admin_token'));
 
 export default function AdminDashboardPage() {
   const router = useRouter();
   const { cars, loading, addCar, removeCar, toggleAvailability, refreshCars } = useCars();
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const isAuthenticated = useSyncExternalStore(emptySubscribe, hasAdminToken, () => false);
   const [activeTab, setActiveTab] = useState('cars'); // 'cars', 'bookings'
   const [showAddModal, setShowAddModal] = useState(false);
   const [bookings, setBookings] = useState([]);
@@ -30,7 +55,7 @@ export default function AdminDashboardPage() {
     image: '/cars/scorpio_n.png',
     description: '',
     mileageLimit: 'Unlimited KMs',
-    minAge: 21
+    minAge: 21,
   });
 
   const notify = (text) => {
@@ -38,28 +63,13 @@ export default function AdminDashboardPage() {
     setTimeout(() => setMsg(''), 3500);
   };
 
-  useEffect(() => {
-    const token = localStorage.getItem('dm_admin_token');
-    if (!token) {
-      router.replace('/admin-login');
-    } else {
-      setIsAuthenticated(true);
-      fetchBookings();
-    }
-  }, [router]);
-
-  const handleLogout = () => {
-    localStorage.removeItem('dm_admin_token');
-    router.replace('/admin-login');
-  };
-
-  const fetchBookings = async () => {
+  const fetchBookings = useCallback(async () => {
     setBookingsLoading(true);
     try {
       const res = await fetch('/api/bookings', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('dm_admin_token')}`
-        }
+          Authorization: `Bearer ${localStorage.getItem('dm_admin_token')}`,
+        },
       });
       const data = await res.json();
       if (res.ok) {
@@ -70,6 +80,33 @@ export default function AdminDashboardPage() {
     } finally {
       setBookingsLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    const token = localStorage.getItem('dm_admin_token');
+    if (!token) {
+      router.replace('/admin-login');
+      return;
+    }
+    let active = true;
+    fetch('/api/bookings', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (active && ok) {
+          setBookings(Array.isArray(data) ? data : []);
+        }
+      })
+      .catch(console.error);
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  const handleLogout = () => {
+    localStorage.removeItem('dm_admin_token');
+    router.replace('/admin-login');
   };
 
   const handleImageUpload = async (e) => {
@@ -84,19 +121,19 @@ export default function AdminDashboardPage() {
       const res = await fetch('/api/upload', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('dm_admin_token')}`,
+          Authorization: `Bearer ${localStorage.getItem('dm_admin_token')}`,
         },
         body: formData,
       });
 
       const data = await res.json();
       if (res.ok && data.url) {
-        setForm(prev => ({ ...prev, image: data.url }));
+        setForm((prev) => ({ ...prev, image: data.url }));
         notify('Image uploaded successfully!');
       } else {
         alert(data.message || 'Image upload failed');
       }
-    } catch (err) {
+    } catch {
       alert('Upload error');
     } finally {
       setUploading(false);
@@ -110,15 +147,22 @@ export default function AdminDashboardPage() {
       pricePerDay: Number(form.pricePerDay),
       seats: Number(form.seats),
       minAge: Number(form.minAge),
-      isAvailable: true
+      isAvailable: true,
     });
 
     if (success) {
       setShowAddModal(false);
       setForm({
-        name: '', category: 'SUV', pricePerDay: '', seats: 5, fuel: 'Petrol',
-        transmission: 'Auto', image: '/cars/scorpio_n.png', description: '',
-        mileageLimit: 'Unlimited KMs', minAge: 21
+        name: '',
+        category: 'SUV',
+        pricePerDay: '',
+        seats: 5,
+        fuel: 'Petrol',
+        transmission: 'Auto',
+        image: '/cars/scorpio_n.png',
+        description: '',
+        mileageLimit: 'Unlimited KMs',
+        minAge: 21,
       });
       notify('Car added successfully to fleet!');
     } else {
@@ -132,15 +176,16 @@ export default function AdminDashboardPage() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('dm_admin_token')}`
+          Authorization: `Bearer ${localStorage.getItem('dm_admin_token')}`,
         },
-        body: JSON.stringify({ status })
+        body: JSON.stringify({ status }),
       });
       if (res.ok) {
-        setBookings(prev => prev.map(b => b._id === id ? { ...b, status } : b));
+        setBookings((prev) => prev.map((b) => (b._id === id ? { ...b, status } : b)));
+        await refreshCars();
         notify(`Booking status updated to ${status}`);
       }
-    } catch (err) {
+    } catch {
       alert('Failed to update booking');
     }
   };
@@ -157,7 +202,7 @@ export default function AdminDashboardPage() {
       } else {
         alert('Seed failed: ' + data.message);
       }
-    } catch (err) {
+    } catch {
       alert('Seed error');
     } finally {
       setSeeding(false);
@@ -167,189 +212,285 @@ export default function AdminDashboardPage() {
   if (!isAuthenticated) return null;
 
   const totalCars = cars.length;
-  const availableCars = cars.filter(c => c.available).length;
-  const pendingBookings = bookings.filter(b => b.status === 'Pending').length;
+  const availableCars = cars.filter((c) => c.available).length;
+  const pendingBookings = bookings.filter((b) => b.status === 'Pending').length;
 
   return (
-    <main style={{ paddingTop: '100px', minHeight: '100vh', paddingBottom: '80px', background: '#050505' }}>
-      <div className="container">
-        {/* Top Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '32px', flexWrap: 'wrap', gap: '16px' }}>
-          <div>
-            <h1 style={{ fontSize: '32px', fontWeight: 800 }}>Admin <span className="gradient-text">Dashboard</span></h1>
-            <p style={{ color: 'var(--text-muted)' }}>DriveMate Fleet & Booking Operations</p>
+    <div className="admin-shell">
+      {/* Desktop Sidebar */}
+      <aside className="admin-sidebar" aria-label="Admin navigation">
+        <div className="admin-sidebar-header">
+          <div className="admin-sidebar-title">
+            Drive<span className="logo-accent">Mate</span> Admin
           </div>
-          <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-            <button onClick={handleSeedCars} disabled={seeding} className="btn-outline" style={{ fontSize: '13px', padding: '10px 18px' }}>
-              <RefreshCw size={15} /> {seeding ? 'Seeding...' : 'Seed Initial Cars'}
+          <div className="admin-sidebar-sub">Fleet &amp; Booking Operations</div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('cars')}
+          className={`admin-nav-btn ${activeTab === 'cars' ? 'active' : ''}`}
+        >
+          <Car size={17} />
+          <span>Fleet Cars ({cars.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('bookings');
+            fetchBookings();
+          }}
+          className={`admin-nav-btn ${activeTab === 'bookings' ? 'active' : ''}`}
+        >
+          <ClipboardList size={17} />
+          <span>Bookings ({bookings.length})</span>
+        </button>
+
+        <Link href="/admin/prices" className="admin-nav-btn">
+          <IndianRupee size={17} />
+          <span>Vehicle Pricing</span>
+        </Link>
+
+        <div className="admin-sidebar-footer">
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="admin-nav-btn danger"
+          >
+            <LogOut size={17} />
+            <span>Logout</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Workspace */}
+      <main className="admin-main">
+        <div className="admin-page-header">
+          <div>
+            <h1>
+              Admin <span className="gradient-text">Dashboard</span>
+            </h1>
+            <p>Manage fleet availability, rates, and incoming customer requests</p>
+          </div>
+          <div className="admin-header-actions">
+            <button
+              type="button"
+              onClick={handleSeedCars}
+              disabled={seeding}
+              className="btn-outline"
+              style={{ fontSize: '13px', padding: '10px 16px' }}
+            >
+              <RefreshCw size={15} /> {seeding ? 'Seeding...' : 'Seed Fleet'}
             </button>
-            <button onClick={() => setShowAddModal(true)} className="btn-primary" style={{ fontSize: '13px', padding: '10px 20px' }}>
+            <button
+              type="button"
+              onClick={() => setShowAddModal(true)}
+              className="btn-primary"
+              style={{ fontSize: '13px', padding: '10px 18px' }}
+            >
               <Plus size={16} /> Add New Car
-            </button>
-            <button onClick={handleLogout} style={{ background: 'rgba(255, 68, 68, 0.1)', border: '1px solid rgba(255, 68, 68, 0.3)', color: '#ff6666', borderRadius: '8px', padding: '10px 18px', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}>
-              <LogOut size={16} /> Logout
             </button>
           </div>
         </div>
 
         {msg && (
-          <div style={{ background: 'rgba(0, 212, 255, 0.15)', border: '1px solid var(--primary)', color: '#fff', padding: '12px 20px', borderRadius: '10px', marginBottom: '24px' }}>
-            ✅ {msg}
+          <div className="admin-alert info" role="status" style={{ marginBottom: '20px' }}>
+            <CheckCircle size={16} style={{ color: 'var(--success)' }} />
+            <span>{msg}</span>
           </div>
         )}
 
         {/* Stats Row */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '20px', marginBottom: '36px' }}>
-          <div className="card" style={{ padding: '24px', borderRadius: '16px' }}>
-            <span style={{ fontSize: '12px', color: '#888', textTransform: 'uppercase', fontWeight: 700 }}>Total Fleet</span>
-            <div style={{ fontSize: '32px', fontWeight: 800, color: 'var(--primary)', fontFamily: 'var(--font-tech)', marginTop: '4px' }}>{totalCars}</div>
+        <div className="admin-stats-grid">
+          <div className="card admin-stat-card">
+            <div className="admin-stat-top">
+              <span className="admin-stat-label">Total Fleet</span>
+              <Car size={16} className="admin-stat-icon" />
+            </div>
+            <div className="admin-stat-value" style={{ color: 'var(--accent)' }}>
+              {totalCars}
+            </div>
           </div>
-          <div className="card" style={{ padding: '24px', borderRadius: '16px' }}>
-            <span style={{ fontSize: '12px', color: '#888', textTransform: 'uppercase', fontWeight: 700 }}>Available Cars</span>
-            <div style={{ fontSize: '32px', fontWeight: 800, color: '#25D366', fontFamily: 'var(--font-tech)', marginTop: '4px' }}>{availableCars}</div>
+          <div className="card admin-stat-card">
+            <div className="admin-stat-top">
+              <span className="admin-stat-label">Available Cars</span>
+              <CheckCircle size={16} className="admin-stat-icon" style={{ color: 'var(--success)' }} />
+            </div>
+            <div className="admin-stat-value" style={{ color: 'var(--success)' }}>
+              {availableCars}
+            </div>
           </div>
-          <div className="card" style={{ padding: '24px', borderRadius: '16px' }}>
-            <span style={{ fontSize: '12px', color: '#888', textTransform: 'uppercase', fontWeight: 700 }}>Pending Requests</span>
-            <div style={{ fontSize: '32px', fontWeight: 800, color: '#f5a623', fontFamily: 'var(--font-tech)', marginTop: '4px' }}>{pendingBookings}</div>
+          <div className="card admin-stat-card">
+            <div className="admin-stat-top">
+              <span className="admin-stat-label">Pending Requests</span>
+              <Clock size={16} className="admin-stat-icon" style={{ color: 'var(--warning)' }} />
+            </div>
+            <div className="admin-stat-value" style={{ color: 'var(--warning)' }}>
+              {pendingBookings}
+            </div>
           </div>
-          <div className="card" style={{ padding: '24px', borderRadius: '16px' }}>
-            <span style={{ fontSize: '12px', color: '#888', textTransform: 'uppercase', fontWeight: 700 }}>Total Bookings</span>
-            <div style={{ fontSize: '32px', fontWeight: 800, color: '#fff', fontFamily: 'var(--font-tech)', marginTop: '4px' }}>{bookings.length}</div>
+          <div className="card admin-stat-card">
+            <div className="admin-stat-top">
+              <span className="admin-stat-label">Total Bookings</span>
+              <ClipboardList size={16} className="admin-stat-icon" />
+            </div>
+            <div className="admin-stat-value">{bookings.length}</div>
           </div>
         </div>
 
-        {/* Navigation Tabs */}
-        <div style={{ display: 'flex', gap: '12px', marginBottom: '24px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', paddingBottom: '12px' }}>
-          <button
-            onClick={() => setActiveTab('cars')}
-            style={{
-              padding: '10px 22px',
-              borderRadius: '8px',
-              fontSize: '14px',
-              fontWeight: 600,
-              background: activeTab === 'cars' ? 'var(--primary)' : 'transparent',
-              color: activeTab === 'cars' ? '#000' : '#aaa'
-            }}
-          >
-            Fleet Cars ({cars.length})
-          </button>
-          <button
-            onClick={() => { setActiveTab('bookings'); fetchBookings(); }}
-            style={{
-              padding: '10px 22px',
-              borderRadius: '8px',
-              fontSize: '14px',
-              fontWeight: 600,
-              background: activeTab === 'bookings' ? 'var(--primary)' : 'transparent',
-              color: activeTab === 'bookings' ? '#000' : '#aaa'
-            }}
-          >
-            Booking Requests ({bookings.length})
-          </button>
-        </div>
-
-        {/* Content: Cars Fleet Tab */}
+        {/* Fleet Cars Table Tab */}
         {activeTab === 'cars' && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '24px' }}>
-            {cars.map(car => (
-              <div key={car.id} className="card" style={{ padding: '20px', borderRadius: '16px', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ background: 'rgba(255, 255, 255, 0.02)', borderRadius: '12px', padding: '20px', textAlign: 'center', position: 'relative' }}>
-                  <span className="badge" style={{ position: 'absolute', top: '10px', left: '10px', fontSize: '11px' }}>{car.category}</span>
-                  <img src={car.image} alt={car.name} style={{ height: '110px', objectFit: 'contain' }} />
-                </div>
-                <div style={{ marginTop: '16px', flex: 1 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h3 style={{ fontSize: '18px', fontWeight: 700 }}>{car.name}</h3>
-                    <span style={{ color: 'var(--primary)', fontWeight: 700, fontFamily: 'var(--font-tech)' }}>{formatINR(car.pricePerDay)}/d</span>
-                  </div>
-                  <div style={{ display: 'flex', gap: '10px', fontSize: '12px', color: '#888', marginTop: '6px' }}>
-                    <span>{car.transmission}</span>
-                    <span>·</span>
-                    <span>{car.fuel}</span>
-                    <span>·</span>
-                    <span>{car.seats} Seats</span>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: '10px', marginTop: '18px', paddingTop: '14px', borderTop: '1px solid rgba(255, 255, 255, 0.06)' }}>
-                  <button
-                    onClick={() => toggleAvailability(car.id)}
-                    style={{
-                      flex: 1,
-                      padding: '8px 12px',
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      background: car.available ? 'rgba(37, 211, 102, 0.15)' : 'rgba(255, 68, 68, 0.15)',
-                      color: car.available ? '#25D366' : '#ff6666',
-                      border: '1px solid',
-                      borderColor: car.available ? 'rgba(37, 211, 102, 0.3)' : 'rgba(255, 68, 68, 0.3)'
-                    }}
-                  >
-                    {car.available ? 'Available' : 'Unavailable'}
-                  </button>
-                  <button
-                    onClick={() => { if (confirm(`Delete ${car.name}?`)) removeCar(car.id); }}
-                    style={{ background: 'rgba(255, 255, 255, 0.05)', color: '#888', borderRadius: '8px', padding: '8px 12px' }}
-                    title="Delete car"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Fleet vehicles table"
+            className="admin-table-wrap"
+          >
+            {loading ? (
+              <div className="loading-box">Loading fleet vehicles...</div>
+            ) : cars.length === 0 ? (
+              <div className="empty-box">
+                <h3>No vehicles in fleet</h3>
+                <p>Add a vehicle or seed the initial fleet to get started.</p>
               </div>
-            ))}
+            ) : (
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Vehicle</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Specs</th>
+                    <th scope="col">Rate / Day</th>
+                    <th scope="col">Bookings</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cars.map((car) => (
+                    <tr key={car.id}>
+                      <td className="admin-td-vehicle">
+                        <div className="car-cell">
+                          <img src={car.image} alt={car.name} className="car-cell-thumb" />
+                          <div>
+                            <div className="car-cell-name">{car.name}</div>
+                            <div className="car-cell-sub">{car.mileageLimit}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td data-label="Category">
+                        <span className="badge">{car.category}</span>
+                      </td>
+                      <td data-label="Specs">
+                        <div className="car-specs-row" style={{ margin: 0 }}>
+                          <span><Users size={13} /> {car.seats}</span>
+                          <span>
+                            {car.fuel === 'Electric' ? <BatteryCharging size={13} /> : <Fuel size={13} />}
+                            {car.fuel}
+                          </span>
+                          <span><Settings2 size={13} /> {car.transmission}</span>
+                        </div>
+                      </td>
+                      <td data-label="Rate / Day" className="tabular-nums" style={{ fontWeight: 700, color: 'var(--accent)' }}>
+                        {formatINR(car.pricePerDay)}
+                      </td>
+                      <td data-label="Bookings" className="tabular-nums" style={{ fontWeight: 600 }}>
+                        {car.bookingCount || 0}
+                      </td>
+                      <td data-label="Status">
+                        <span className={`status-pill ${car.available ? 'available' : 'unavailable'}`}>
+                          {car.available ? 'Available' : 'Unavailable'}
+                        </span>
+                      </td>
+                      <td data-label="Actions">
+                        <div className="actions-cell">
+                          <button
+                            type="button"
+                            onClick={() => toggleAvailability(car.id)}
+                            className="btn-outline"
+                            style={{ padding: '6px 12px', fontSize: '12px' }}
+                          >
+                            {car.available ? 'Mark Busy' : 'Mark Ready'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (confirm(`Delete ${car.name}?`)) removeCar(car.id);
+                            }}
+                            className="icon-btn"
+                            title={`Delete ${car.name}`}
+                            aria-label={`Delete ${car.name}`}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
         )}
 
-        {/* Content: Bookings Tab */}
+        {/* Bookings Tab */}
         {activeTab === 'bookings' && (
           <div>
             {bookingsLoading ? (
-              <div style={{ textAlign: 'center', padding: '40px', color: '#888' }}>Loading bookings...</div>
+              <div className="loading-box">Loading bookings...</div>
             ) : bookings.length === 0 ? (
-              <div className="card" style={{ padding: '60px', textAlign: 'center' }}>
+              <div className="card empty-box">
                 <h3>No booking requests found</h3>
-                <p style={{ color: 'var(--text-muted)', marginTop: '8px' }}>New customer requests will show up here</p>
+                <p>New customer requests will show up here</p>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                {bookings.map(b => (
-                  <div key={b._id} className="card" style={{ padding: '24px', borderRadius: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '20px' }}>
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
+                {bookings.map((b) => (
+                  <div key={b._id} className="card admin-booking-card">
+                    <div className="admin-booking-info">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px', flexWrap: 'wrap' }}>
                         <h3 style={{ fontSize: '18px', fontWeight: 700 }}>{b.carName}</h3>
-                        <span className="badge" style={{
-                          background: b.status === 'Confirmed' ? 'rgba(37, 211, 102, 0.15)' : b.status === 'Cancelled' ? 'rgba(255, 68, 68, 0.15)' : 'rgba(245, 166, 35, 0.15)',
-                          color: b.status === 'Confirmed' ? '#25D366' : b.status === 'Cancelled' ? '#ff6666' : '#f5a623',
-                          borderColor: 'transparent'
-                        }}>
+                        <span className={`status-pill ${b.status.toLowerCase()}`}>
                           {b.status}
                         </span>
                       </div>
-                      <div style={{ fontSize: '14px', color: '#bbb', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <span>👤 <strong>{b.fullName}</strong> — 📞 {b.phone}</span>
-                        <span>🪪 Licence: {b.license}</span>
-                        <span>📍 Delivery: {b.address}</span>
-                        <span>📅 {b.pickupDate} to {b.returnDate} ({b.days} days)</span>
+                      <div className="admin-booking-meta">
+                        <span>
+                          <User size={14} /> <strong style={{ color: 'var(--text)' }}>{b.fullName}</strong>
+                        </span>
+                        <span>
+                          <Phone size={14} /> {b.phone}
+                        </span>
+                        <span>
+                          <CreditCard size={14} /> Licence: {b.license}
+                        </span>
+                        <span>
+                          <MapPin size={14} /> Delivery: {b.address}
+                        </span>
+                        <span>
+                          <Calendar size={14} /> {b.pickupDate} to {b.returnDate} ({b.days} days)
+                        </span>
                       </div>
                     </div>
 
-                    <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '12px' }}>
-                      <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--primary)', fontFamily: 'var(--font-tech)' }}>
+                    <div className="admin-booking-right">
+                      <div
+                        className="tabular-nums"
+                        style={{
+                          fontSize: '22px',
+                          fontWeight: 800,
+                          color: 'var(--accent)',
+                        }}
+                      >
                         {formatINR(b.totalCost)}
                       </div>
-                      <div style={{ display: 'flex', gap: '8px' }}>
+                      <div className="admin-booking-actions">
                         <select
                           value={b.status}
-                          onChange={e => handleUpdateStatus(b._id, e.target.value)}
-                          style={{
-                            background: '#111',
-                            color: '#fff',
-                            border: '1px solid rgba(255, 255, 255, 0.2)',
-                            padding: '8px 12px',
-                            borderRadius: '8px',
-                            fontSize: '13px'
-                          }}
+                          onChange={(e) => handleUpdateStatus(b._id, e.target.value)}
+                          className="admin-select"
+                          aria-label={`Booking status for ${b.fullName}`}
                         >
                           <option value="Pending">Pending</option>
                           <option value="Confirmed">Confirmed</option>
@@ -357,11 +498,17 @@ export default function AdminDashboardPage() {
                           <option value="Cancelled">Cancelled</option>
                         </select>
                         <button
-                          onClick={() => window.open(`https://wa.me/${b.phone}?text=Hello ${b.fullName}, regarding your DriveMate rental for ${b.carName}...`, '_blank')}
+                          type="button"
+                          onClick={() =>
+                            window.open(
+                              `https://wa.me/${b.phone}?text=Hello ${b.fullName}, regarding your DriveMate rental for ${b.carName}...`,
+                              '_blank'
+                            )
+                          }
                           className="btn-primary"
                           style={{ fontSize: '12px', padding: '8px 14px' }}
                         >
-                          WhatsApp
+                          <MessageCircle size={14} /> WhatsApp
                         </button>
                       </div>
                     </div>
@@ -371,139 +518,213 @@ export default function AdminDashboardPage() {
             )}
           </div>
         )}
+      </main>
 
-        {/* Add Car Modal */}
-        {showAddModal && (
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(8px)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-            <div className="card" style={{ width: '100%', maxWidth: '600px', maxHeight: '90vh', overflowY: 'auto', padding: '36px', borderRadius: '24px', background: '#0a0a0a' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-                <h2 style={{ fontSize: '22px', fontWeight: 800 }}>Add New Vehicle to Fleet</h2>
-                <button onClick={() => setShowAddModal(false)} style={{ background: 'transparent', color: '#888', fontSize: '20px' }}>✕</button>
+      {/* Mobile Bottom Nav */}
+      <nav className="admin-mobile-nav" aria-label="Admin mobile navigation">
+        <button
+          type="button"
+          onClick={() => setActiveTab('cars')}
+          className={`admin-mobile-btn ${activeTab === 'cars' ? 'active' : ''}`}
+        >
+          <Car size={18} />
+          <span>Fleet</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('bookings');
+            fetchBookings();
+          }}
+          className={`admin-mobile-btn ${activeTab === 'bookings' ? 'active' : ''}`}
+        >
+          <ClipboardList size={18} />
+          <span>Bookings</span>
+        </button>
+        <Link href="/admin/prices" className="admin-mobile-btn">
+          <IndianRupee size={18} />
+          <span>Prices</span>
+        </Link>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="admin-mobile-btn"
+          style={{ color: 'var(--danger)' }}
+          aria-label="Logout"
+        >
+          <LogOut size={18} />
+          <span>Logout</span>
+        </button>
+      </nav>
+
+      {/* Add Car Modal */}
+      {showAddModal && (
+        <div className="admin-modal-backdrop">
+          <div className="admin-modal-card" role="dialog" aria-modal="true" aria-labelledby="add-car-title">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h2 id="add-car-title" style={{ fontSize: '20px', fontWeight: 800 }}>
+                Add New Vehicle to Fleet
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                aria-label="Close modal"
+                className="icon-btn"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateCar} className="form-fields-wrap">
+              <div className="form-grid-2">
+                <div className="form-field">
+                  <label htmlFor="new-car-name">Vehicle Name *</label>
+                  <input
+                    id="new-car-name"
+                    type="text"
+                    placeholder="e.g. BMW M4 Competition"
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="form-field">
+                  <label htmlFor="new-car-cat">Category *</label>
+                  <select
+                    id="new-car-cat"
+                    value={form.category}
+                    onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  >
+                    {CATEGORIES.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
-              <form onSubmit={handleCreateCar} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '14px' }}>
-                  <div>
-                    <label style={{ fontSize: '12px', color: '#aaa', display: 'block', marginBottom: '4px' }}>Vehicle Name *</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. BMW M4 Competition"
-                      value={form.name}
-                      onChange={e => setForm({ ...form, name: e.target.value })}
-                      required
-                      style={{ width: '100%', padding: '10px 14px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '8px', color: '#fff' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '12px', color: '#aaa', display: 'block', marginBottom: '4px' }}>Category *</label>
-                    <select
-                      value={form.category}
-                      onChange={e => setForm({ ...form, category: e.target.value })}
-                      style={{ width: '100%', padding: '10px 14px', background: '#111', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '8px', color: '#fff' }}
-                    >
-                      {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
-                  </div>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '12px' }}>
-                  <div>
-                    <label style={{ fontSize: '12px', color: '#aaa', display: 'block', marginBottom: '4px' }}>Price/Day (₹) *</label>
-                    <input
-                      type="number"
-                      placeholder="2500"
-                      value={form.pricePerDay}
-                      onChange={e => setForm({ ...form, pricePerDay: e.target.value })}
-                      required
-                      style={{ width: '100%', padding: '10px 14px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '8px', color: '#fff' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '12px', color: '#aaa', display: 'block', marginBottom: '4px' }}>Seats</label>
-                    <input
-                      type="number"
-                      value={form.seats}
-                      onChange={e => setForm({ ...form, seats: e.target.value })}
-                      style={{ width: '100%', padding: '10px 14px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '8px', color: '#fff' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '12px', color: '#aaa', display: 'block', marginBottom: '4px' }}>Fuel Type</label>
-                    <select
-                      value={form.fuel}
-                      onChange={e => setForm({ ...form, fuel: e.target.value })}
-                      style={{ width: '100%', padding: '10px 14px', background: '#111', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '8px', color: '#fff' }}
-                    >
-                      <option value="Petrol">Petrol</option>
-                      <option value="Diesel">Diesel</option>
-                      <option value="Electric">Electric</option>
-                      <option value="Hybrid">Hybrid</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                  <div>
-                    <label style={{ fontSize: '12px', color: '#aaa', display: 'block', marginBottom: '4px' }}>Transmission</label>
-                    <select
-                      value={form.transmission}
-                      onChange={e => setForm({ ...form, transmission: e.target.value })}
-                      style={{ width: '100%', padding: '10px 14px', background: '#111', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '8px', color: '#fff' }}
-                    >
-                      <option value="Auto">Auto</option>
-                      <option value="Manual">Manual</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '12px', color: '#aaa', display: 'block', marginBottom: '4px' }}>Image URL / Upload</label>
-                    <input
-                      type="text"
-                      value={form.image}
-                      onChange={e => setForm({ ...form, image: e.target.value })}
-                      style={{ width: '100%', padding: '10px 14px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '8px', color: '#fff' }}
-                    />
-                  </div>
-                </div>
-
-                {/* Upload file directly */}
-                <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '12px', borderRadius: '10px', border: '1px dashed rgba(255, 255, 255, 0.15)' }}>
-                  <label style={{ fontSize: '12px', color: '#aaa', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                    <Camera size={16} color="var(--primary)" />
-                    <span>Upload image from your computer (PNG/JPG/WEBP):</span>
-                  </label>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '12px' }}>
+                <div className="form-field">
+                  <label htmlFor="new-car-price">Price/Day (₹) *</label>
                   <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageUpload}
-                    style={{ marginTop: '8px', fontSize: '13px' }}
-                  />
-                  {uploading && <span style={{ color: 'var(--primary)', fontSize: '12px', display: 'block', marginTop: '4px' }}>Uploading image...</span>}
-                </div>
-
-                <div>
-                  <label style={{ fontSize: '12px', color: '#aaa', display: 'block', marginBottom: '4px' }}>Description</label>
-                  <textarea
-                    rows={3}
-                    placeholder="Brief description of vehicle comfort, features and condition..."
-                    value={form.description}
-                    onChange={e => setForm({ ...form, description: e.target.value })}
-                    style={{ width: '100%', padding: '10px 14px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '8px', color: '#fff', outline: 'none' }}
+                    id="new-car-price"
+                    type="number"
+                    placeholder="2500"
+                    value={form.pricePerDay}
+                    onChange={(e) => setForm({ ...form, pricePerDay: e.target.value })}
+                    required
                   />
                 </div>
-
-                <div style={{ display: 'flex', gap: '12px', marginTop: '10px' }}>
-                  <button type="button" onClick={() => setShowAddModal(false)} style={{ flex: 1, padding: '12px', borderRadius: '8px', background: 'rgba(255, 255, 255, 0.05)', color: '#fff' }}>
-                    Cancel
-                  </button>
-                  <button type="submit" className="btn-primary" style={{ flex: 1, padding: '12px' }}>
-                    Save Car
-                  </button>
+                <div className="form-field">
+                  <label htmlFor="new-car-seats">Seats</label>
+                  <input
+                    id="new-car-seats"
+                    type="number"
+                    value={form.seats}
+                    onChange={(e) => setForm({ ...form, seats: e.target.value })}
+                  />
                 </div>
-              </form>
-            </div>
+                <div className="form-field">
+                  <label htmlFor="new-car-fuel">Fuel Type</label>
+                  <select
+                    id="new-car-fuel"
+                    value={form.fuel}
+                    onChange={(e) => setForm({ ...form, fuel: e.target.value })}
+                  >
+                    <option value="Petrol">Petrol</option>
+                    <option value="Diesel">Diesel</option>
+                    <option value="Electric">Electric</option>
+                    <option value="Hybrid">Hybrid</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="form-grid-2">
+                <div className="form-field">
+                  <label htmlFor="new-car-trans">Transmission</label>
+                  <select
+                    id="new-car-trans"
+                    value={form.transmission}
+                    onChange={(e) => setForm({ ...form, transmission: e.target.value })}
+                  >
+                    <option value="Auto">Auto</option>
+                    <option value="Manual">Manual</option>
+                  </select>
+                </div>
+                <div className="form-field">
+                  <label htmlFor="new-car-img">Image URL / Upload</label>
+                  <input
+                    id="new-car-img"
+                    type="text"
+                    value={form.image}
+                    onChange={(e) => setForm({ ...form, image: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: 'var(--surface-alt)',
+                  padding: '12px',
+                  borderRadius: '10px',
+                  border: '1px dashed var(--border)',
+                }}
+              >
+                <label
+                  htmlFor="new-car-upload"
+                  style={{
+                    fontSize: '12px',
+                    color: 'var(--muted)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Camera size={16} style={{ color: 'var(--accent)' }} />
+                  <span>Upload image from your computer (PNG/JPG/WEBP):</span>
+                </label>
+                <input
+                  id="new-car-upload"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  style={{ marginTop: '8px', fontSize: '13px', width: '100%', maxWidth: '100%' }}
+                />
+                {uploading && (
+                  <span style={{ color: 'var(--accent)', fontSize: '12px', display: 'block', marginTop: '4px' }}>
+                    Uploading image...
+                  </span>
+                )}
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="new-car-desc">Description</label>
+                <textarea
+                  id="new-car-desc"
+                  rows={3}
+                  placeholder="Brief description of vehicle comfort, features and condition..."
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="btn-outline"
+                  style={{ flex: 1, padding: '12px' }}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn-primary" style={{ flex: 1, padding: '12px' }}>
+                  Save Car
+                </button>
+              </div>
+            </form>
           </div>
-        )}
-      </div>
-    </main>
+        </div>
+      )}
+    </div>
   );
 }

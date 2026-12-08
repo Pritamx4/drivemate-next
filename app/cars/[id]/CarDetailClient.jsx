@@ -3,16 +3,29 @@
 import { useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Users, Fuel, Zap, Bluetooth, MapPin, Camera, Thermometer, Wind, Calendar, ArrowRight } from 'lucide-react';
+import {
+  AlertTriangle,
+  BatteryCharging,
+  Bluetooth,
+  Compass,
+  Camera,
+  Thermometer,
+  Wind,
+  Calendar,
+  Gauge,
+  RotateCcw,
+  CheckCircle,
+  ArrowRight,
+} from 'lucide-react';
 import { useCars, formatINR } from '@/context/CarContext';
 
 const EXTRA_FEATURES = [
   { icon: <Bluetooth size={18} />, label: 'Bluetooth Audio' },
-  { icon: <MapPin size={18} />, label: 'GPS Navigation' },
+  { icon: <Compass size={18} />, label: 'GPS Navigation' },
   { icon: <Camera size={18} />, label: 'Reverse Camera' },
   { icon: <Thermometer size={18} />, label: 'Heated Seats' },
   { icon: <Wind size={18} />, label: 'Climate Control' },
-  { icon: <Zap size={18} />, label: 'Fast Charge / USB' },
+  { icon: <BatteryCharging size={18} />, label: 'Fast Charge / USB' },
 ];
 
 const getTodayDate = () => {
@@ -31,28 +44,37 @@ export default function CarDetailClient({ params }) {
   const [returnDate, setReturnDate] = useState('');
   const todayDate = getTodayDate();
 
-  const car = cars.find(c => String(c.id) === resolvedParams.id || String(c._id) === resolvedParams.id);
+  const car = cars.find(
+    (c) => String(c.id) === resolvedParams.id || String(c._id) === resolvedParams.id
+  );
 
-  const days = pickup && returnDate
-    ? Math.max(1, Math.ceil((new Date(returnDate) - new Date(pickup)) / 86400000))
-    : 1;
+  const days =
+    pickup && returnDate
+      ? Math.max(1, Math.ceil((new Date(returnDate) - new Date(pickup)) / 86400000))
+      : 1;
 
   if (loading) {
-    return <div className="loading-box" style={{ padding: '160px 24px' }}>Loading car details...</div>;
+    return (
+      <div className="loading-box" style={{ padding: '160px 24px' }}>
+        Loading car details...
+      </div>
+    );
   }
 
   if (!car) {
     return (
       <div style={{ padding: '160px 24px', textAlign: 'center' }}>
         <h2>Car not found</h2>
-        <Link href="/cars" className="btn-primary" style={{ marginTop: '20px' }}>Browse Cars</Link>
+        <Link href="/cars" className="btn-primary" style={{ marginTop: '20px' }}>
+          Browse Cars
+        </Link>
       </div>
     );
   }
 
   const handlePickupChange = (value) => {
     setPickup(value);
-    setReturnDate(prev => prev && prev >= value ? prev : value);
+    setReturnDate((prev) => (prev && prev >= value ? prev : value));
   };
 
   const handleBookNow = () => {
@@ -87,7 +109,10 @@ export default function CarDetailClient({ params }) {
 
         {car.available === false && (
           <div className="unavail-banner">
-            ⚠️ This car is currently unavailable for rental. Please check back later or browse other cars.
+            <AlertTriangle size={18} />
+            <span>
+              This car is currently unavailable for rental. Please check back later or browse other cars.
+            </span>
           </div>
         )}
 
@@ -103,16 +128,16 @@ export default function CarDetailClient({ params }) {
               <h3>About This Rental</h3>
               <p>{car.description || car.desc}</p>
               <div className="rental-meta">
-                <span>📅 Min. age: {car.minAge}+</span>
-                <span>🛣️ {car.mileageLimit}</span>
-                <span>🔄 Free cancellation 24h prior</span>
+                <span><Calendar size={15} /> Min. age: {car.minAge}+</span>
+                <span><Gauge size={15} /> {car.mileageLimit}</span>
+                <span><RotateCcw size={15} /> Free cancellation 24h prior</span>
               </div>
             </div>
 
             <div className="card detail-features-card">
               <h3>Included Features</h3>
               <div className="features-list">
-                {EXTRA_FEATURES.map(f => (
+                {EXTRA_FEATURES.map((f) => (
                   <div key={f.label} className="feature-item">
                     <span className="feat-icon">{f.icon}</span>
                     <span>{f.label}</span>
@@ -120,7 +145,6 @@ export default function CarDetailClient({ params }) {
                 ))}
               </div>
             </div>
-
           </div>
 
           {/* Right Column: Pricing & Quick Booking Widget */}
@@ -140,12 +164,26 @@ export default function CarDetailClient({ params }) {
                 <h4>Select Dates</h4>
                 <div className="date-pickers-grid">
                   <div className="date-field">
-                    <label>Pickup Date</label>
-                    <input type="date" value={pickup} min={todayDate} onChange={e => handlePickupChange(e.target.value)} required />
+                    <label htmlFor="detail-pickup">Pickup Date</label>
+                    <input
+                      id="detail-pickup"
+                      type="date"
+                      value={pickup}
+                      min={todayDate}
+                      onChange={(e) => handlePickupChange(e.target.value)}
+                      required
+                    />
                   </div>
                   <div className="date-field">
-                    <label>Return Date</label>
-                    <input type="date" value={returnDate} min={pickup || todayDate} onChange={e => setReturnDate(e.target.value)} required />
+                    <label htmlFor="detail-return">Return Date</label>
+                    <input
+                      id="detail-return"
+                      type="date"
+                      value={returnDate}
+                      min={pickup || todayDate}
+                      onChange={(e) => setReturnDate(e.target.value)}
+                      required
+                    />
                   </div>
                 </div>
               </div>
@@ -162,7 +200,7 @@ export default function CarDetailClient({ params }) {
                 </div>
                 <div className="cost-row">
                   <span>Insurance & Roadside Aid</span>
-                  <span style={{ color: '#25D366' }}>Included Free</span>
+                  <span style={{ color: 'var(--success)', fontWeight: 600 }}>Included Free</span>
                 </div>
                 <div className="cost-row total-row">
                   <span>Total Payable</span>
@@ -171,16 +209,17 @@ export default function CarDetailClient({ params }) {
               </div>
 
               <button
+                type="button"
                 onClick={handleBookNow}
                 disabled={car.available === false}
-                className="btn-primary w-full book-btn"
-                style={{ opacity: car.available === false ? 0.5 : 1 }}
+                className="btn-primary book-btn"
               >
                 Proceed to Booking <ArrowRight size={18} />
               </button>
 
               <p className="instant-notice">
-                ⚡ Instant WhatsApp confirmation · No prepayment required
+                <CheckCircle size={14} style={{ color: 'var(--success)' }} />
+                <span>Instant WhatsApp confirmation · No prepayment required</span>
               </p>
             </div>
           </div>

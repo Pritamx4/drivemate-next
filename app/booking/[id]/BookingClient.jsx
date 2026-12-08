@@ -3,7 +3,7 @@
 import { useState, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Shield, CheckCircle, Car, ArrowRight } from 'lucide-react';
+import { ShieldCheck, MessageCircle } from 'lucide-react';
 import { useCars, formatINR } from '@/context/CarContext';
 
 const getTodayDate = () => {
@@ -17,7 +17,7 @@ const getTodayDate = () => {
 export default function BookingClient({ params }) {
   const resolvedParams = use(params);
   const router = useRouter();
-  const { cars } = useCars();
+  const { cars, refreshCars } = useCars();
   const car = cars.find(c => String(c.id) === resolvedParams.id || String(c._id) === resolvedParams.id) || cars[0];
 
   const [form, setForm] = useState({
@@ -40,7 +40,9 @@ export default function BookingClient({ params }) {
       const pickupDate = storedPickup && storedPickup >= getTodayDate() ? storedPickup : '';
       const returnDate = storedReturn && storedReturn >= pickupDate && storedReturn >= getTodayDate() ? storedReturn : '';
       if (storedPickup || storedReturn) {
-        setForm(prev => ({ ...prev, pickupDate, returnDate }));
+        queueMicrotask(() => {
+          setForm(prev => ({ ...prev, pickupDate, returnDate }));
+        });
       }
     }
   }, []);
@@ -127,6 +129,7 @@ export default function BookingClient({ params }) {
         const waNumber = data.ownerWhatsApp || '919876543210';
         const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`;
         
+        refreshCars();
         window.open(waUrl, '_blank');
         router.push('/confirmation');
       } else {
@@ -247,7 +250,7 @@ export default function BookingClient({ params }) {
                 disabled={loading}
                 className="btn-primary w-full submit-booking-btn"
               >
-                {loading ? 'Submitting Request...' : 'Send Rental Request via WhatsApp 💬'}
+                {loading ? 'Submitting Request...' : <><MessageCircle size={17} /> Send Rental Request via WhatsApp</>}
               </button>
             </div>
           </form>
@@ -273,7 +276,7 @@ export default function BookingClient({ params }) {
               </div>
               <div className="summary-row">
                 <span>Security Deposit:</span>
-                <span style={{ color: '#25D366' }}>Pay at Pickup</span>
+                <span style={{ color: 'var(--success)', fontWeight: 600 }}>Pay at Pickup</span>
               </div>
               <div className="summary-row total">
                 <span>Estimated Total:</span>
@@ -282,7 +285,8 @@ export default function BookingClient({ params }) {
             </div>
 
             <div className="summary-trust-notice">
-              <p>🛡️ <strong>No instant online charges:</strong> We confirm vehicle availability with you on WhatsApp first before payment.</p>
+              <ShieldCheck size={18} />
+              <p><strong>No instant online charges:</strong> We confirm vehicle availability with you on WhatsApp first before payment.</p>
             </div>
           </div>
         </div>

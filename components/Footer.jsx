@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Car, Plus, Minus, MapPin, Phone, Mail, SquarePlay } from 'lucide-react';
 
 export default function Footer() {
+  const pathname = usePathname();
   const [currentYear] = useState(() => new Date().getFullYear());
   const [openSection, setOpenSection] = useState(null);
   const [whatsapp, setWhatsapp] = useState('919876543210');
@@ -21,6 +23,10 @@ export default function Footer() {
   const toggleSection = (section) => {
     setOpenSection(openSection === section ? null : section);
   };
+
+  if (pathname?.startsWith('/admin')) {
+    return null;
+  }
 
   return (
     <footer className="footer" suppressHydrationWarning>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Car, Menu, X } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
+import { formatWhatsAppNumber } from '@/lib/whatsapp';
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -131,7 +132,7 @@ export default function Navbar() {
         <div className="navbar-actions">
           <ThemeToggle />
           <button 
-            onClick={() => window.open(`https://wa.me/${whatsapp}`, '_blank')}
+            onClick={() => window.open(`https://wa.me/${formatWhatsAppNumber(whatsapp) || '919876543210'}`, '_blank', 'noopener,noreferrer')}
             className="whatsapp-navbar-btn"
             aria-label="WhatsApp Contact"
           >

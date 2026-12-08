@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Car, Plus, Minus, MapPin, Phone, Mail, SquarePlay } from 'lucide-react';
+import { formatWhatsAppNumber } from '@/lib/whatsapp';
 
 export default function Footer() {
   const pathname = usePathname();
@@ -47,7 +48,7 @@ export default function Footer() {
               {/* WhatsApp */}
               <button 
                 className="social-btn"
-                onClick={() => window.open(`https://wa.me/${whatsapp}`, '_blank')}
+                onClick={() => window.open(`https://wa.me/${formatWhatsAppNumber(whatsapp) || '919876543210'}`, '_blank', 'noopener,noreferrer')}
                 aria-label="WhatsApp"
               >
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">

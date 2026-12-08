@@ -124,7 +124,7 @@ export default function BookingClient({ params }) {
           `_Booking ID: ${data.booking?._id || 'N/A'}_`,
         ].join('\n');
 
-        const waNumber = data.ownerWhatsApp || '7082628413';
+        const waNumber = data.ownerWhatsApp || '919876543210';
         const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`;
         
         window.open(waUrl, '_blank');
